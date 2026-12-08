@@ -38,7 +38,7 @@ Repository: <https://github.com/ajdariarian94/aember-build-helper>
 aember-cli/                      the `aember` CLI (same place and name as in the sibling repos)
   run.py                         launcher (puts aember-cli/ first on sys.path; no install)
   pyproject.toml                 script `aember`; no dependencies
-  aember/cli.py                  argparse: init, check, build, install
+  aember/cli.py                  argparse: init, check, build, install, verify
   aember/manifest.py             aember-container.json → Manifest (validation, defaults)
   aember/contract.py             aember's contract: lxc.container.conf, config.json, containers.json entry
   aember/aember_package.py       the .aember format (write, read, verify; copy of aember's)
@@ -54,6 +54,9 @@ project-cli/aember_project/       shared CLI of the C++ container repos (aember-
   mutate.py                      mutation testing (aember's mutator, kept in step with
                                  aember-cli/aember/steps/testing/mutate.py in aember)
 project-cli/tests/               unittest of the shared CLI (no SDK needed)
+keys/aember-release.pub         the release key aember's boards trust (the private one is
+                                 the AEMBER_SIGNING_KEY secret of the container repos)
+.github/workflows/release-container.yml  reusable: build, sign, verify, publish all targets
 cmake/AemberContainer.cmake      aember_container(): cmake --install to staging + run.py build
 examples/hello-docker/           Dockerfile source (Alpine + a shell script)
 examples/hello-cmake/            C++23 + aember SDK + libs from the sysroot

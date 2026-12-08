@@ -171,6 +171,22 @@ is a file from that sysroot, `"optional": true` skips it when missing) and
 calls this repo's `aember build`. `AEMBER_BUILD_JOBS` caps the parallel
 jobs (default: 2/3 of the CPUs).
 
+## Signed releases
+
+`.github/workflows/release-container.yml` is a reusable workflow for the C++
+container repositories. A repository calls it from its own
+`.github/workflows/release.yml` (the file's header shows how). It builds and
+packs every aember target, signs each package with the repository's
+`AEMBER_SIGNING_KEY` secret, checks the signature against
+`keys/aember-release.pub` (the key aember's boards trust), and on a `v*` tag
+publishes `<name>-<arch>.aember` as the release's assets.
+
+Check a package by hand:
+
+```bash
+tools/aember-build-helper/aember-cli/run.py verify app.aember --keys tools/aember-build-helper/keys
+```
+
 ## The manifest (`aember-container.json`)
 
 Paths are relative to the manifest's directory.

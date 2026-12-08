@@ -84,6 +84,25 @@ class CliTest(unittest.TestCase):
         self.assertEqual(aember_package.verify(package, keys), "dev")
 
     @needs_squashfs
+    def test_verify_needs_a_trusted_signature(self):
+        stage = self.dir / "stage"
+        stage.mkdir()
+        (stage / "app").write_text("x")
+        Path("aember-container.json").write_text(
+            json.dumps({"name": "app", "rootfs": {"dir": "stage"}, "command": ["/app"]})
+        )
+        private, _ = aember_package.keygen(self.dir / "keys", "dev")
+        _, other = aember_package.keygen(self.dir / "other", "other")
+        self.assertEqual(main(["build", "--key", str(private)]), 0)
+        package = self.dir / "aember-out" / "app" / "app.aember"
+        trusted = ["verify", str(package), "--keys"]
+        self.assertEqual(main([*trusted, str(self.dir / "keys")]), 0)
+        self.assertEqual(main([*trusted, str(other.parent)]), 1)  # unknown key
+        self.assertEqual(main([*trusted, str(self.dir / "none")]), 1)  # no keys
+        self.assertEqual(main(["build"]), 0)  # unsigned
+        self.assertEqual(main([*trusted, str(self.dir / "keys")]), 1)
+
+    @needs_squashfs
     def test_rootfs_dir_override_for_cmake(self):
         other = self.dir / "staging"
         (other / "bin").mkdir(parents=True)
