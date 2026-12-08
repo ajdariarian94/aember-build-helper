@@ -3,7 +3,7 @@
 overlay (resources/<arch>/rootfs in the aember repository):
 
     var/lib/aember/packages/<name>.aember     the package, copied
-    etc/aember/containers.json                {"name", "dependencies"} merged
+    etc/aember/containers.json                {"name", "dependencies", "services"} merged
 
 An entry with the same name is replaced; other containers and the bridges
 stay. aember-containerd must be in the overlay's services.json; a signed

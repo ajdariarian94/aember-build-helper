@@ -103,3 +103,9 @@ class EntryTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_entry_names_the_services_it_needs(self):
+        self.assertEqual(
+            contract.containers_entry(manifest(services=["aember-netd"])),
+            {"name": "app", "services": ["aember-netd"]},
+        )

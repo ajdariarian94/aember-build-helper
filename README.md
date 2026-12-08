@@ -208,6 +208,7 @@ Paths are relative to the manifest's directory.
 | `max_restart_attempts`, `restart_delay` | `5`, `5` | restarts in a row (0 = no limit), seconds between them |
 | `stop_timeout`, `init` | `10`, `true` | graceful stop time; run under aember's init wrapper (passes SIGTERM on) |
 | `dependencies` | `[]` | containers.json `dependencies` |
+| `services` | `[]` | containers.json `services`: aember services (services.json) to start after, e.g. `["aember-netd"]` for a container that needs the network |
 | `console_log` | `true` | keep the app's output in `/var/log/aember-container-<name>.log` (1 MB, rotated) |
 | `compression` | `xz` | SquashFS compression: `xz` (mounts everywhere, also WSL), `zstd`, `gzip` |
 

@@ -74,6 +74,8 @@ class Manifest:
     stop_timeout: int = 10
     init: bool = True
     dependencies: list[str] = field(default_factory=list)
+    # aember services (services.json) that must run first, e.g. aember-netd
+    services: list[str] = field(default_factory=list)
     compression: str = "xz"
     console_log: bool = True
 
@@ -95,7 +97,8 @@ def parse(data: dict, base: Path, arch: str | None = None) -> Manifest:
         "name", "arch", "rootfs", "files", "libs", "command", "env", "workdir",
         "network", "devices", "device_allow", "lxc", "restart_policy",
         "max_restart_attempts", "restart_delay", "stop_timeout", "init",
-        "dependencies", "compression", "console_log", "$schema", "description",
+        "dependencies", "services", "compression", "console_log", "$schema",
+        "description",
     }  # fmt: skip
     unknown = sorted(set(data) - known)
     if unknown:
@@ -177,7 +180,7 @@ def parse(data: dict, base: Path, arch: str | None = None) -> Manifest:
             '{"bridge": ..., "address": ...}'
         )
 
-    for key in ("devices", "device_allow", "lxc", "dependencies"):
+    for key in ("devices", "device_allow", "lxc", "dependencies", "services"):
         value = data.get(key, [])
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             raise ManifestError(f"'{key}' must be a list of strings")
