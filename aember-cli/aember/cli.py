@@ -110,6 +110,14 @@ def main(argv: list[str] | None = None) -> int:
     p_inst.add_argument("target", type=Path, help="aember checkout or rootfs overlay")
     p_inst.add_argument("-o", "--out", type=Path, default=Path(DEFAULT_OUT))
 
+    p_verify = sub.add_parser(
+        "verify", help="Check a package's signature (exit 1 unless signed by a key)"
+    )
+    p_verify.add_argument("package", type=Path, help="The .aember file")
+    p_verify.add_argument(
+        "--keys", type=Path, required=True, help="Directory of trusted .pub files"
+    )
+
     args = ap.parse_args(argv)
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
@@ -122,6 +130,14 @@ def main(argv: list[str] | None = None) -> int:
             data = {**EXAMPLE, "name": args.name}
             args.manifest.write_text(json.dumps(data, indent=2) + "\n")
             log.info("Wrote %s: edit it, then run aember build", args.manifest)
+            return 0
+
+        if args.cmd == "verify":
+            keys = aember_package.load_keys(args.keys)
+            if not keys:
+                raise ManifestError(f"no .pub keys in {args.keys}")
+            signed_by = aember_package.verify(args.package, keys)
+            log.info("%s: signed by %s", args.package, signed_by)
             return 0
 
         m = load(args.manifest, args.arch)

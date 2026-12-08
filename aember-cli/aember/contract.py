@@ -4,7 +4,8 @@ doc/aember-format.md):
 
     <name>.aember                    the package: config.json (how to start
                                      it), lxc.container.conf, image.squashfs
-    /etc/aember/containers.json      {"name": ..., "dependencies": [...]}
+    /etc/aember/containers.json      {"name": ..., "dependencies": [...],
+                                     "services": [...]}
 
 aember-containerd installs the package into /var/lib/aember/<name>/, mounts
 the SquashFS (lower) with a tmpfs-backed overlay at
@@ -142,8 +143,10 @@ def config_json(m: Manifest, command: list[str]) -> dict:
 
 def containers_entry(m: Manifest) -> dict:
     """The entry for /etc/aember/containers.json: the name, and what must
-    run before it."""
+    run before it (containers, and aember services such as aember-netd)."""
     entry: dict = {"name": m.name}
     if m.dependencies:
         entry["dependencies"] = m.dependencies
+    if m.services:
+        entry["services"] = m.services
     return entry

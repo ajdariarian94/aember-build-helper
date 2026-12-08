@@ -1,0 +1,114 @@
+# A signed release of a C++ container repository (aember-stats,
+# aember-monitor, aember-auth, aember-fleet's agent), called from its own
+# .github/workflows/release.yml:
+#
+#   on:
+#     push:
+#       tags: ["v*"]
+#     workflow_dispatch:
+#   jobs:
+#     release:
+#       uses: ajdariarian94/aember-build-helper/.github/workflows/release-container.yml@main
+#       permissions:
+#         contents: write
+#       secrets: inherit
+#
+# For every aember target: the SDK, the build, the package signed with the
+# repository's AEMBER_SIGNING_KEY secret (the release key's base64 seed, as
+# a .key file holds it), then checked against keys/aember-release.pub
+# (what aember's boards trust). On a tag the packages are published as the
+# release's assets <name>-<arch>.aember; a manual run only keeps them as
+# the run's artifacts.
+name: Release a container
+
+on:
+  workflow_call:
+    inputs:
+      archs:
+        description: JSON list of aember targets
+        type: string
+        default: >-
+          ["x64-poky-linux", "x64-poky-linux-musl", "aarch64-poky-linux",
+          "aarch64-poky-linux-musl", "arm-poky-linux", "arm-poky-linux-musl",
+          "riscv64-poky-linux", "riscv64-poky-linux-musl"]
+    secrets:
+      AEMBER_SIGNING_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package (${{ matrix.arch }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(inputs.archs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build squashfs-tools
+      - name: SDK version
+        id: sdk
+        run: echo "version=$(sed -n 's/^RESOURCES_VERSION = "\(.*\)"/\1/p' aember-cli/run.py)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: build/aember-resources/${{ matrix.arch }}/sdk
+          key: aember-sdk-${{ matrix.arch }}-v${{ steps.sdk.outputs.version }}
+      - name: SDK and build
+        run: |
+          python3 aember-cli/run.py sdk -a ${{ matrix.arch }}
+          python3 aember-cli/run.py build -a ${{ matrix.arch }}
+      - name: Pack, signed
+        env:
+          AEMBER_SIGNING_KEY: ${{ secrets.AEMBER_SIGNING_KEY }}
+        run: |
+          key="$RUNNER_TEMP/release.key"
+          trap 'rm -f "$key"' EXIT
+          ( umask 077; printf '%s\n' "$AEMBER_SIGNING_KEY" > "$key" )
+          AEMBER_PACKAGE_KEY="$key" python3 aember-cli/run.py pack -a ${{ matrix.arch }}
+      - name: Check the signature
+        id: out
+        run: |
+          package="$(ls build/aember-out/${{ matrix.arch }}/*/*.aember)"
+          python3 tools/aember-build-helper/aember-cli/run.py verify "$package" \
+            --keys tools/aember-build-helper/keys
+          name="$(basename "$package" .aember)"
+          mkdir -p release
+          cp "$package" "release/$name-${{ matrix.arch }}.aember"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.out.outputs.name }}-${{ matrix.arch }}
+          path: release/*.aember
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Release ${{ github.ref_name }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l release
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/*.aember --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" release/*.aember --generate-notes \
+              --title "$TAG" --repo "$GITHUB_REPOSITORY"
+          fi
