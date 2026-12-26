@@ -138,6 +138,7 @@ def config_json(m: Manifest, command: list[str]) -> dict:
         "restart_policy": m.restart_policy,
         "max_restart_attempts": m.max_restart_attempts,
         "restart_delay": m.restart_delay,
+        **({"host_dirs": m.host_dirs} if m.host_dirs else {}),
     }
 
 
