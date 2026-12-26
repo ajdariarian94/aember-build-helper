@@ -91,6 +91,11 @@ class ManifestTest(unittest.TestCase):
             with self.subTest(data=data), self.assertRaises(ManifestError):
                 parse(data, BASE)
 
+    def test_notices_is_a_list_of_names(self):
+        self.assertEqual(ok(notices=["monocypher"]).notices, ["monocypher"])
+        with self.assertRaises(ManifestError):
+            ok(notices="monocypher")
+
     def test_host_dirs(self):
         m = ok(host_dirs=["/run/x", {"path": "/var/lib/y", "mode": "0700"}])
         self.assertEqual(
