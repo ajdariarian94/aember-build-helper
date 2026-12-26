@@ -46,6 +46,8 @@ aember-cli/                      the `aember` CLI (same place and name as in the
   aember/rootfs.py               rootfs as ONE tar stream → `mksquashfs - out -tar`
   aember/libs.py                 NEEDED + interpreter resolution from a sysroot (readelf)
   aember/install.py              package into an overlay's var/lib/aember/packages/, merge containers.json
+  aember/notices.py              /usr/share/licenses/<name>/NOTICES.gz: components found in the image
+  aember/licensing/              components.json (kept in step with aember's) + licence texts
   tests/test_*.py                unittest (stdlib); squashfs/gcc tests skip without the tools
 project-cli/aember_project/       shared CLI of the C++ container repos (aember-stats, -monitor,
                                  -auth, fleet's agent): sdk, build, pack, install, test, mutate, all

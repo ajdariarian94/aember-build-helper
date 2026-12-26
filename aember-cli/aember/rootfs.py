@@ -13,6 +13,7 @@ A file given in "files" replaces the base's file of the same path.
 
 from __future__ import annotations
 
+import io
 import json
 import logging
 import os
@@ -24,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Iterator
 
-from . import contract, libs
+from . import contract, libs, notices
 from .manifest import Manifest
 
 log = logging.getLogger("aember.rootfs")
@@ -252,6 +253,16 @@ def write_stream(m: Manifest, sink: BinaryIO) -> ImageConfig:
             ensure_parents(key)
             with path.open("rb") as f:
                 out.addfile(info, f)
+            seen.add(key)
+        # Third-party notices of what the image contains (notices.py).
+        data = notices.notices_gz(m.name, sorted(seen), m.notices)
+        key = notices.notices_path(m.name)
+        if data is not None and key not in seen:
+            ensure_parents(key)
+            info = tarfile.TarInfo(key)
+            info.size = len(data)
+            info.mode = 0o644
+            out.addfile(info, io.BytesIO(data))
             seen.add(key)
     return config
 

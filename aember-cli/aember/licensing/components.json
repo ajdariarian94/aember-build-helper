@@ -1,0 +1,209 @@
+{
+ "comment": "Third-party components a container may carry. aember pack writes the notices of those it finds in the image (detect: globs relative to the image root) or the manifest names (\"notices\": compiled-in libraries) to /usr/share/licenses/<name>/NOTICES.gz. Kept in step with aember's doc/licensing/components.json.",
+ "components": [
+  {
+   "id": "glibc",
+   "name": "GNU C Library",
+   "version": "2.42",
+   "license": "LGPL-2.1-or-later",
+   "detect": [
+    "lib/libc.so.6",
+    "lib64/libc.so.6",
+    "usr/lib/libc.so.6"
+   ],
+   "texts": [
+    "LGPL-2.1-or-later"
+   ],
+   "url": "https://ftp.gnu.org/gnu/glibc/",
+   "obligation": "source offer (LGPL), for 3 years; dynamically linked, so it can be replaced"
+  },
+  {
+   "id": "musl",
+   "name": "musl libc",
+   "version": "1.2",
+   "license": "MIT",
+   "detect": [
+    "lib/ld-musl-*.so.1",
+    "lib/libc.musl-*.so.1"
+   ],
+   "texts": [
+    "MIT"
+   ],
+   "url": "https://musl.libc.org/",
+   "obligation": "keep the notice"
+  },
+  {
+   "id": "gcc-runtime",
+   "name": "GCC runtime: libstdc++, libgcc_s",
+   "version": "15.2",
+   "license": "GPL-3.0-with-GCC-exception",
+   "detect": [
+    "lib/libstdc++.so*",
+    "usr/lib/libstdc++.so*",
+    "lib/libgcc_s.so*",
+    "usr/lib/libgcc_s.so*"
+   ],
+   "texts": [
+    "GPL-3.0-with-GCC-exception",
+    "GPL-3.0-only"
+   ],
+   "url": "https://gcc.gnu.org/",
+   "obligation": "none beyond the notice (GCC Runtime Library Exception)"
+  },
+  {
+   "id": "qt",
+   "name": "Qt 6 (qtbase)",
+   "version": "6.10",
+   "license": "LGPL-3.0-only",
+   "detect": [
+    "usr/lib/libQt6Core.so*"
+   ],
+   "texts": [
+    "LGPL-3.0-only",
+    "GPL-3.0-only"
+   ],
+   "url": "https://code.qt.io/qt/qtbase.git (meta-qt6 6.10)",
+   "obligation": "source offer (LGPL), for 3 years; Qt must stay replaceable (dynamic linking), Installation Information on a consumer device"
+  },
+  {
+   "id": "freetype",
+   "name": "FreeType",
+   "version": "2.13",
+   "license": "FTL",
+   "detect": [
+    "usr/lib/libfreetype.so*"
+   ],
+   "texts": [
+    "FTL"
+   ],
+   "url": "https://freetype.org/",
+   "obligation": "credit FreeType (this notice)"
+  },
+  {
+   "id": "libpng",
+   "name": "libpng",
+   "version": "1.6",
+   "license": "Libpng",
+   "detect": [
+    "usr/lib/libpng16.so*",
+    "usr/lib/libpng.so*"
+   ],
+   "texts": [
+    "Libpng"
+   ],
+   "url": "http://www.libpng.org/",
+   "obligation": "keep the notice"
+  },
+  {
+   "id": "pcre2",
+   "name": "PCRE2",
+   "version": "10",
+   "license": "BSD-3-Clause",
+   "detect": [
+    "usr/lib/libpcre2-*.so*"
+   ],
+   "texts": [
+    "BSD-3-Clause"
+   ],
+   "url": "https://github.com/PCRE2Project/pcre2",
+   "obligation": "keep the notice"
+  },
+  {
+   "id": "zlib",
+   "name": "zlib",
+   "version": "1.3",
+   "license": "Zlib",
+   "detect": [
+    "lib/libz.so*",
+    "usr/lib/libz.so*"
+   ],
+   "texts": [
+    "Zlib"
+   ],
+   "url": "https://zlib.net/",
+   "obligation": "keep the notice"
+  },
+  {
+   "id": "openssl",
+   "name": "OpenSSL",
+   "version": "3",
+   "license": "Apache-2.0",
+   "detect": [
+    "usr/lib/libssl.so*",
+    "usr/lib/libcrypto.so*"
+   ],
+   "texts": [
+    "Apache-2.0"
+   ],
+   "url": "https://www.openssl.org/",
+   "obligation": "keep the notice and the licence"
+  },
+  {
+   "id": "mbedtls",
+   "name": "Mbed TLS",
+   "version": "3.6",
+   "license": "Apache-2.0",
+   "detect": [
+    "usr/lib/libmbedtls.so*",
+    "usr/lib/libmbedcrypto.so*"
+   ],
+   "texts": [
+    "Apache-2.0"
+   ],
+   "url": "https://github.com/Mbed-TLS/mbedtls",
+   "obligation": "keep the notice and the licence"
+  },
+  {
+   "id": "ca-certificates",
+   "name": "Mozilla CA certificate list",
+   "version": "from the SDK",
+   "license": "MPL-2.0",
+   "detect": [
+    "etc/ssl/certs/ca-certificates.crt"
+   ],
+   "texts": [
+    "MPL-2.0"
+   ],
+   "url": "https://wiki.mozilla.org/CA",
+   "obligation": "MPL-2.0: the source of the list is public (unmodified)"
+  },
+  {
+   "id": "dejavu-fonts",
+   "name": "DejaVu fonts",
+   "version": "2.37",
+   "license": "LicenseRef-Bitstream-Vera AND public domain",
+   "detect": [
+    "usr/share/*/fonts/DejaVu*.ttf",
+    "usr/share/fonts/*/DejaVu*.ttf"
+   ],
+   "texts": [],
+   "url": "https://dejavu-fonts.github.io/",
+   "note": "the licence ships next to the font (LICENSE-DejaVu.txt)",
+   "obligation": "keep the licence with the font"
+  },
+  {
+   "id": "monocypher",
+   "name": "Monocypher (Ed25519)",
+   "version": "4.0.2",
+   "license": "BSD-2-Clause OR CC0-1.0",
+   "detect": [],
+   "texts": [
+    "BSD-2-Clause"
+   ],
+   "url": "https://monocypher.org/",
+   "obligation": "keep the notice (used under BSD-2-Clause); compiled in: list it in the manifest's notices"
+  },
+  {
+   "id": "nlohmann-json",
+   "name": "JSON for Modern C++ (nlohmann/json)",
+   "version": "3.12",
+   "license": "MIT",
+   "detect": [],
+   "texts": [
+    "MIT"
+   ],
+   "url": "https://github.com/nlohmann/json",
+   "obligation": "keep the notice; compiled in: list it in the manifest's notices"
+  }
+ ]
+}

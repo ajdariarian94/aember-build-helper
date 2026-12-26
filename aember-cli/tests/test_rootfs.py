@@ -77,6 +77,44 @@ class StreamTest(unittest.TestCase):
                     all(m.uid == 0 and m.gid == 0 for m in members.values())
                 )
 
+    def test_notices_for_what_the_image_carries(self):
+        import gzip
+
+        with tempfile.TemporaryDirectory() as t:
+            m = manifest(Path(t))
+            # Nothing third-party: no notices.
+            buf = io.BytesIO()
+            write_stream(m, buf)
+            buf.seek(0)
+            with tarfile.open(fileobj=buf) as tar:
+                self.assertNotIn("usr/share/licenses/app/NOTICES.gz", tar.getnames())
+            # A C library and Qt in the image, Monocypher compiled in.
+            stage = Path(t) / "stage"
+            (stage / "lib").mkdir()
+            (stage / "lib" / "libc.so.6").write_bytes(b"x")
+            (stage / "usr" / "lib").mkdir()
+            (stage / "usr" / "lib" / "libQt6Core.so.6").write_bytes(b"x")
+            m.notices = ["monocypher"]
+            buf = io.BytesIO()
+            write_stream(m, buf)
+            buf.seek(0)
+            with tarfile.open(fileobj=buf) as tar:
+                text = gzip.decompress(
+                    tar.extractfile("usr/share/licenses/app/NOTICES.gz").read()
+                ).decode()
+        self.assertIn("GNU C Library", text)
+        self.assertIn("Qt 6", text)
+        self.assertIn("Monocypher", text)
+        self.assertIn("=== LGPL-3.0-only ===", text)
+        self.assertNotIn("OpenSSL", text)
+
+    def test_unknown_notices_are_an_error(self):
+        with tempfile.TemporaryDirectory() as t:
+            m = manifest(Path(t))
+            m.notices = ["no-such-library"]
+            with self.assertRaises(RuntimeError):
+                write_stream(m, io.BytesIO())
+
     @needs_squashfs
     def test_squashfs_image(self):
         with tempfile.TemporaryDirectory() as t:

@@ -80,6 +80,9 @@ class Manifest:
     # Host directories the bind mounts need, created by containerd before
     # each start: "/run/x" or {"path": "/var/lib/x", "mode": "0700"}.
     host_dirs: list = field(default_factory=list)
+    # Compiled-in libraries for the container's NOTICES (ids of
+    # aember/licensing/components.json); libraries in the image are found.
+    notices: list[str] = field(default_factory=list)
     compression: str = "xz"
     console_log: bool = True
 
@@ -102,7 +105,7 @@ def parse(data: dict, base: Path, arch: str | None = None) -> Manifest:
         "network", "devices", "device_allow", "lxc", "restart_policy",
         "max_restart_attempts", "restart_delay", "stop_timeout", "init",
         "dependencies", "services", "compression", "console_log", "$schema",
-        "description", "host_dirs",
+        "description", "host_dirs", "notices",
     }  # fmt: skip
     unknown = sorted(set(data) - known)
     if unknown:
@@ -184,7 +187,14 @@ def parse(data: dict, base: Path, arch: str | None = None) -> Manifest:
             '{"bridge": ..., "address": ...}'
         )
 
-    for key in ("devices", "device_allow", "lxc", "dependencies", "services"):
+    for key in (
+        "devices",
+        "device_allow",
+        "lxc",
+        "dependencies",
+        "services",
+        "notices",
+    ):
         value = data.get(key, [])
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             raise ManifestError(f"'{key}' must be a list of strings")
