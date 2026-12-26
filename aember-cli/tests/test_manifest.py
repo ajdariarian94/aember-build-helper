@@ -91,6 +91,25 @@ class ManifestTest(unittest.TestCase):
             with self.subTest(data=data), self.assertRaises(ManifestError):
                 parse(data, BASE)
 
+    def test_host_dirs(self):
+        m = ok(host_dirs=["/run/x", {"path": "/var/lib/y", "mode": "0700"}])
+        self.assertEqual(
+            m.host_dirs, ["/run/x", {"path": "/var/lib/y", "mode": "0700"}]
+        )
+        self.assertEqual(ok().host_dirs, [])
+        for bad in (
+            "/run/x",  # not a list
+            ["/etc/x"],
+            ["/run/../etc"],
+            ["/run//x"],
+            [{"path": "/run/x", "mode": 700}],
+            [{"path": "/run/x", "mode": "0789"}],
+            [{"path": "/run/x", "owner": "root"}],
+            [42],
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ManifestError):
+                ok(host_dirs=bad)
+
     def test_load_reports_missing_and_broken_files(self):
         with tempfile.TemporaryDirectory() as t:
             with self.assertRaisesRegex(ManifestError, "not found"):

@@ -39,6 +39,7 @@ CONTAINER_SETTINGS = (
     "restart_policy",
     "max_restart_attempts",
     "restart_delay",
+    "host_dirs",
 )
 
 

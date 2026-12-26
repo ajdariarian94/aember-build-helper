@@ -21,6 +21,16 @@ def conf(**kw) -> dict[str, list[str]]:
 
 
 class LxcConfigTest(unittest.TestCase):
+    def test_host_dirs_go_into_config_json_only_when_given(self):
+        from aember.contract import config_json
+        from aember.manifest import parse
+
+        base = {"name": "a", "rootfs": {"dir": "x"}, "command": ["/a"]}
+        m = parse(base, Path("/p"))
+        self.assertNotIn("host_dirs", config_json(m, ["/a"]))
+        m = parse({**base, "host_dirs": ["/run/a"]}, Path("/p"))
+        self.assertEqual(config_json(m, ["/a"])["host_dirs"], ["/run/a"])
+
     def test_the_rootfs_is_where_containerd_mounts_the_overlay(self):
         c = conf()
         self.assertEqual(c["lxc.rootfs.path"], ["dir:/var/lib/aember/containers/app"])

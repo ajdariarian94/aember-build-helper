@@ -65,6 +65,7 @@ Paths are relative to the manifest's directory. `run.py check` validates it.
 | `devices` | `[]` | device nodes bound in if present, e.g. `/dev/fb0` |
 | `device_allow` | `[]` | `lxc.cgroup2.devices.allow` rules (makes the device filter an allow-list) |
 | `lxc` | `[]` | extra raw `lxc.*` lines |
+| `host_dirs` | `[]` | host directories the bind mounts need, created by containerd before each start: `"/run/x"` or `{"path": "/var/lib/x", "mode": "0700"}` (only under `/run/`, `/var/lib/`); use this, not `lxc.hook.*`, which aember refuses in unsigned packages |
 | `restart_policy` | `always` | `no`, `on-failure`, `always` |
 | `max_restart_attempts`, `restart_delay` | `5`, `5` | restarts in a row (0 = no limit), seconds between them |
 | `stop_timeout`, `init` | `10`, `true` | graceful stop time; run under aember's init wrapper (passes SIGTERM on) |

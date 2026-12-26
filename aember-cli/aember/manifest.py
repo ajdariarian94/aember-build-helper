@@ -8,6 +8,7 @@ rootfs source are required; everything else has aember's defaults.
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -76,6 +77,9 @@ class Manifest:
     dependencies: list[str] = field(default_factory=list)
     # aember services (services.json) that must run first, e.g. aember-netd
     services: list[str] = field(default_factory=list)
+    # Host directories the bind mounts need, created by containerd before
+    # each start: "/run/x" or {"path": "/var/lib/x", "mode": "0700"}.
+    host_dirs: list = field(default_factory=list)
     compression: str = "xz"
     console_log: bool = True
 
@@ -98,7 +102,7 @@ def parse(data: dict, base: Path, arch: str | None = None) -> Manifest:
         "network", "devices", "device_allow", "lxc", "restart_policy",
         "max_restart_attempts", "restart_delay", "stop_timeout", "init",
         "dependencies", "services", "compression", "console_log", "$schema",
-        "description",
+        "description", "host_dirs",
     }  # fmt: skip
     unknown = sorted(set(data) - known)
     if unknown:
@@ -185,6 +189,30 @@ def parse(data: dict, base: Path, arch: str | None = None) -> Manifest:
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             raise ManifestError(f"'{key}' must be a list of strings")
         setattr(m, key, list(value))
+
+    host_dirs = data.get("host_dirs", [])
+    if not isinstance(host_dirs, list):
+        raise ManifestError("'host_dirs' must be a list")
+    for entry in host_dirs:
+        path = entry.get("path") if isinstance(entry, dict) else entry
+        mode = entry.get("mode") if isinstance(entry, dict) else None
+        if isinstance(entry, dict) and set(entry) - {"path", "mode"}:
+            raise ManifestError("'host_dirs' entries have only 'path' and 'mode'")
+        if (
+            not isinstance(path, str)
+            or not (path.startswith("/run/") or path.startswith("/var/lib/"))
+            or os.path.normpath(path) != path
+        ):
+            raise ManifestError(
+                f"'host_dirs': {path!r} is not a plain path under /run/ or /var/lib/"
+            )
+        if mode is not None and not (
+            isinstance(mode, str) and re.fullmatch(r"0?[0-7]{3,4}", mode)
+        ):
+            raise ManifestError(
+                "'host_dirs': 'mode' must be an octal string like \"0700\""
+            )
+    m.host_dirs = list(host_dirs)
 
     m.restart_policy = data.get("restart_policy", m.restart_policy)
     if m.restart_policy not in RESTART_POLICIES:
