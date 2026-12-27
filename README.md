@@ -106,9 +106,9 @@ aember-cli/run.py dev -- --offline              # build for x64, run it here (no
 aember-cli/run.py dev --vnc 800x480             # a Qt UI in a VNC viewer (port 5900)
 ```
 
-`dev` is the quickest loop: it builds the program with the x64 SDK (Debug,
-`build/x64-poky-linux/Debug-dev`) and runs the one the manifest's
-`command` names on this machine, through the SDK's loader and sysroot,
+`dev` is the quickest loop: it builds and installs the program with the x64 SDK (Debug,
+`build/x64-poky-linux/Debug-dev/stage`) and runs the one the manifest's
+`command` names on this machine (installed, so it finds its data files), through the SDK's loader and sysroot,
 with the manifest's `env` and the arguments after `--`. Nothing of aember
 runs: sockets and devices the app expects are its own business (options
 for fake inputs, a test server). `--vnc WxH[:PORT]` sets Qt's vnc platform

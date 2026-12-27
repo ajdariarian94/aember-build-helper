@@ -1,6 +1,6 @@
 """`aember dev`: the app on this machine, without QEMU or aember.
 
-Builds the container's program with the x64 SDK (Debug) and runs it here
+Builds and installs the container's program with the x64 SDK (Debug) and runs it here
 through the SDK's loader, with the sysroot's libraries, the manifest's
 `env` and the arguments given after `--`. A Qt UI can draw into a VNC
 server (`--vnc`: Qt's vnc platform, in every SDK) to watch and click it in
@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shlex
 from pathlib import Path
 
 from aember_project import build, sdk
@@ -79,13 +80,17 @@ def run(project: Project, args: list[str], vnc: str | None) -> None:
     root = project.root
     sdk.fetch(project, DEV_ARCH)
     bdir = dev_dir(root)
+    # Installed, so the program finds its data next to it as in the image
+    # (<prefix>/share/<app>/...: aember-clock's fonts).
+    stage = bdir / "stage"
     build.run_in_sdk(
         root,
         DEV_ARCH,
         [build.in_sdk(build.configure(root, bdir, "Debug", tests=False)),
-         build.build_cmd(bdir)],
+         build.build_cmd(bdir),
+         f"cmake --install {shlex.quote(str(bdir))} --prefix {shlex.quote(str(stage))}"],
     )  # fmt: skip
-    cmd, env = command(root, program(root, bdir), args, vnc)
+    cmd, env = command(root, program(root, stage), args, vnc)
     if vnc:
         log.info(
             "VNC on port %s: connect a viewer", env["QT_QPA_PLATFORM"].rsplit("=", 1)[1]
