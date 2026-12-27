@@ -18,7 +18,7 @@ import logging
 import subprocess
 from pathlib import Path
 
-from aember_project import build, mutate, qemu, sdk
+from aember_project import build, dev, mutate, qemu, sdk
 from aember_project.project import Project
 
 log = logging.getLogger("aember")
@@ -56,6 +56,14 @@ def main(project: Project, argv: list[str] | None = None) -> int:
     p.add_argument(
         "-f", "--file", action="append", help="only sources whose path has this"
     )
+
+    p = sub.add_parser("dev", help="build for x64 and run the app here (no QEMU)")
+    p.add_argument(
+        "--vnc",
+        metavar="WxH[:PORT]",
+        help="Qt UIs: draw into a VNC server (e.g. 800x480; port 5900)",
+    )
+    p.add_argument("args", nargs=argparse.REMAINDER, help="-- the app's arguments")
 
     p = sub.add_parser("qemu", help="boot the packed container in aember (QEMU)")
     arch_arg(p)
@@ -104,6 +112,9 @@ def main(project: Project, argv: list[str] | None = None) -> int:
                 project, args.arch, args.aember_version, args.image, mode, args.timeout
             ):
                 return 1
+        elif args.command == "dev":
+            extra = args.args[1:] if args.args[:1] == ["--"] else args.args
+            dev.run(project, extra, args.vnc)
         elif args.command == "mutate":
             mutate.mutate(project, args.max, args.seed, args.timeout, args.file)
     except (FileNotFoundError, ValueError) as e:
