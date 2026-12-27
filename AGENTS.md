@@ -54,6 +54,7 @@ project-cli/aember_project/       shared CLI of the C++ container repos (aember-
   project.py                     Project(name, resources_version, tests, root) from their run.py
   sdk.py / build.py / cli.py     SDK download + paths, cmake in the SDK, tests, pack via aember-cli
   qemu.py                        `qemu`: a released aember image + this container (debugfs), QEMU
+  dev.py                         `dev`: x64 SDK build, the manifest's program run here (loader, --vnc)
   mutate.py                      mutation testing (aember's mutator, kept in step with
                                  aember-cli/aember/steps/testing/mutate.py in aember)
 project-cli/tests/               unittest of the shared CLI (no SDK needed; test_qemu needs e2fsprogs)

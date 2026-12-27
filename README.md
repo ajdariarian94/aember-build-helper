@@ -102,7 +102,20 @@ aember-cli/run.py test                          # unit tests
 aember-cli/run.py mutate                        # mutation testing of those tests
 aember-cli/run.py qemu                          # boot it in a released aember (window)
 aember-cli/run.py qemu --check                  # headless: passes once it runs (CI)
+aember-cli/run.py dev -- --offline              # build for x64, run it here (no QEMU)
+aember-cli/run.py dev --vnc 800x480             # a Qt UI in a VNC viewer (port 5900)
 ```
+
+`dev` is the quickest loop: it builds and installs the program with the x64 SDK (Debug,
+`build/x64-poky-linux/Debug-dev/stage`) and runs the one the manifest's
+`command` names on this machine (installed, so it finds its data files), through the SDK's loader and sysroot,
+with the manifest's `env` and the arguments after `--`. Nothing of aember
+runs: sockets and devices the app expects are its own business (options
+for fake inputs, a test server). `--vnc WxH[:PORT]` sets Qt's vnc platform
+(in every SDK), so a UI can be watched and clicked in any VNC viewer.
+Through the loader, `/proc/self/exe` is the loader: a program that finds
+its files relative to itself should prefer an absolute `argv[0]` (the
+loader passes the program's path there).
 
 `qemu` needs no aember checkout: it downloads the aember release's image
 for the architecture (`aember-app-<arch>-Release-v<V>.tar.gz`, from v0.15.0
