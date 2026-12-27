@@ -126,6 +126,10 @@ root, no mount) and boots it; aember's containerd installs the package at
 its start. `--aember-version` picks another release (default: the
 project's `aember_version`), `--image <dir>` an aember checkout's
 `build/package/<arch>/Release` instead, `--headless` the console here.
+`--with DIR` adds another packed container (its `aember-out/<arch>/<name>/`
+directory, e.g. aember-auth and the fleet agent) and `--file LOCAL:PATH`
+a file into the image (their configuration, e.g.
+`auth.json:/etc/aember/auth/auth.json`), both repeatable.
 Needs `qemu-system-*` and `debugfs` (e2fsprogs).
 
 ## Tests

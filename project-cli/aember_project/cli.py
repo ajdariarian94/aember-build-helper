@@ -84,6 +84,23 @@ def main(project: Project, argv: list[str] | None = None) -> int:
         "--check", action="store_true", help="headless; pass when the container runs"
     )
     p.add_argument("--timeout", type=float, default=180, help="seconds for --check")
+    p.add_argument(
+        "--with",
+        dest="others",
+        type=Path,
+        action="append",
+        default=[],
+        metavar="DIR",
+        help="another packed container too (its aember-out/<arch>/<name>/ dir)",
+    )
+    p.add_argument(
+        "--file",
+        dest="files",
+        action="append",
+        default=[],
+        metavar="LOCAL:PATH",
+        help="a file into the image (configuration, e.g. auth.json)",
+    )
 
     args = ap.parse_args(argv)
     logging.basicConfig(
@@ -108,8 +125,16 @@ def main(project: Project, argv: list[str] | None = None) -> int:
             tests(project.root, sanitize=args.sanitize)
         elif args.command == "qemu":
             mode = "check" if args.check else "headless" if args.headless else "window"
+            files = [qemu.parse_file_arg(f) for f in args.files]
             if not qemu.run(
-                project, args.arch, args.aember_version, args.image, mode, args.timeout
+                project,
+                args.arch,
+                args.aember_version,
+                args.image,
+                mode,
+                args.timeout,
+                args.others,
+                files,
             ):
                 return 1
         elif args.command == "dev":
