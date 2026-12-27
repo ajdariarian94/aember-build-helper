@@ -203,15 +203,46 @@ def merged_containers_json(text: str, entry: dict) -> dict:
     return board
 
 
-def prepare(project: Project, arch: str, image: Path, work: Path) -> Path:
-    """A copy of @p image's rootfs with this repository's packed container."""
-    bundle = build.out_dir(project.root, arch) / project.name
-    package = bundle / f"{project.name}.aember"
+def bundle_files(bundle: Path) -> tuple[Path, Path]:
+    """A packed container's directory (aember-out/<arch>/<name>/): its
+    package and its containers.json entry."""
     entry_file = bundle / "container.json"
-    if not package.exists() or not entry_file.exists():
+    packages = sorted(bundle.glob("*.aember"))
+    if not entry_file.is_file() or len(packages) != 1:
         raise FileNotFoundError(
-            f"{package} not found: run `aember all -a {arch}` first"
+            f"{bundle}: no packed container (one .aember and container.json)"
         )
+    return packages[0], entry_file
+
+
+def parse_file_arg(arg: str) -> tuple[Path, str]:
+    """`--file LOCAL:PATH`: a local file and where it goes in the image."""
+    local, sep, inner = arg.rpartition(":")
+    if not sep or not local or not inner.startswith("/"):
+        raise ValueError(f"--file {arg!r}: LOCAL:/path/in/image")
+    if not Path(local).is_file():
+        raise FileNotFoundError(f"--file: {local} not found")
+    return Path(local), inner
+
+
+def prepare(
+    project: Project,
+    arch: str,
+    image: Path,
+    work: Path,
+    others: list[Path] | None = None,
+    files: list[tuple[Path, str]] | None = None,
+) -> Path:
+    """A copy of @p image's rootfs with this repository's packed container,
+    @p others (more packed containers' directories, e.g. aember-auth for
+    the fleet) and @p files (local file, path in the image: their
+    configuration)."""
+    own = build.out_dir(project.root, arch) / project.name
+    if not (own / f"{project.name}.aember").exists():
+        raise FileNotFoundError(
+            f"{own / (project.name + '.aember')} not found: run `aember all -a {arch}` first"
+        )
+    bundles = [bundle_files(b) for b in [*(others or []), own]]
     work.mkdir(parents=True, exist_ok=True)
     disk = work / FILES["{rootfs}"]
     disk.unlink(missing_ok=True)
@@ -219,14 +250,20 @@ def prepare(project: Project, arch: str, image: Path, work: Path) -> Path:
         ["cp", "--sparse=always", str(image / FILES["{rootfs}"]), str(disk)],
         check=True,
     )
-    board = merged_containers_json(
-        read_file(disk, CONTAINERS_JSON), json.loads(entry_file.read_text())
-    )
+    text = read_file(disk, CONTAINERS_JSON)
+    for _, entry_file in bundles:
+        text = json.dumps(
+            merged_containers_json(text, json.loads(entry_file.read_text()))
+        )
     board_file = work / "containers.json"
-    board_file.write_text(json.dumps(board, indent=2) + "\n")
+    board_file.write_text(json.dumps(json.loads(text), indent=2) + "\n")
     write_file(disk, CONTAINERS_JSON, board_file)
-    write_file(disk, f"{PACKAGES}/{package.name}", package)
-    log.info("%s and its containers.json entry are in %s", package.name, disk)
+    for package, _ in bundles:
+        write_file(disk, f"{PACKAGES}/{package.name}", package)
+    for local, inner in files or []:
+        write_file(disk, inner, local)
+    names = ", ".join(p.name for p, _ in bundles)
+    log.info("%s and their containers.json entries are in %s", names, disk)
     return disk
 
 
@@ -276,13 +313,15 @@ def run(
     local_image: Path | None,
     mode: str,
     timeout: float,
+    others: list[Path] | None = None,
+    files: list[tuple[Path, str]] | None = None,
 ) -> bool:
     """Boot this repository's container in aember; @p mode: window,
     headless or check. Returns False when --check didn't see it running."""
     image = local_image or fetch_image(project, arch, version)
     spec = load_qemu_json(image)
     work = project.root / "build" / "qemu" / arch
-    disk = prepare(project, arch, image, work)
+    disk = prepare(project, arch, image, work, others, files)
     cmd = command(spec["headless" if mode != "window" else "window"], image, disk)
     log.debug("%s", " ".join(cmd))
     if mode != "check":

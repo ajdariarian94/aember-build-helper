@@ -76,6 +76,22 @@ class PureTest(unittest.TestCase):
             [{"name": "d"}],
         )
 
+    def test_file_and_bundle_arguments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            local = Path(tmp) / "auth.json"
+            local.write_text("{}")
+            self.assertEqual(
+                qemu.parse_file_arg(f"{local}:/etc/aember/auth/auth.json"),
+                (local, "/etc/aember/auth/auth.json"),
+            )
+            for bad in ("nocolon", f"{local}:relative", ":/etc/x"):
+                with self.assertRaises(ValueError):
+                    qemu.parse_file_arg(bad)
+            with self.assertRaises(FileNotFoundError):
+                qemu.parse_file_arg(f"{tmp}/missing:/etc/x")
+            with self.assertRaises(FileNotFoundError):
+                qemu.bundle_files(Path(tmp))
+
     def test_an_old_image_without_qemu_json_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(FileNotFoundError, "v0.15.0"):
@@ -132,6 +148,33 @@ class ImageTest(unittest.TestCase):
             self.assertIn("User:     0", stat)
             # The released image itself stays as it was.
             self.assertNotIn("demo", qemu.read_file(disk, qemu.CONTAINERS_JSON))
+
+            # More containers and configuration files (the fleet).
+            other = root / "auth-out" / "aember-auth"
+            other.mkdir(parents=True)
+            (other / "aember-auth.aember").write_bytes(b"auth")
+            (other / "container.json").write_text(json.dumps({"name": "aember-auth"}))
+            config = root / "auth.json"
+            config.write_text('{"server": "https://localhost:8443"}')
+            out = qemu.prepare(
+                project,
+                "x64-poky-linux",
+                image,
+                root / "work",
+                [other],
+                [(config, "/etc/aember/auth/auth.json")],
+            )
+            names = [
+                c["name"]
+                for c in json.loads(qemu.read_file(out, qemu.CONTAINERS_JSON))[
+                    "containers"
+                ]
+            ]
+            self.assertEqual(names, ["aember-stats", "aember-auth", "demo"])
+            self.assertEqual(
+                qemu.read_file(out, "/etc/aember/auth/auth.json"),
+                '{"server": "https://localhost:8443"}',
+            )
 
 
 if __name__ == "__main__":
