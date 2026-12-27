@@ -31,6 +31,18 @@ class LxcConfigTest(unittest.TestCase):
         # aember's LXC is built without libcap: it can't parse cap names.
         self.assertNotIn("lxc.cap.drop", conf)
 
+    def test_seccomp_profile_unless_switched_off(self):
+        from aember.contract import SECCOMP_PROFILE, lxc_config
+        from aember.manifest import ManifestError, parse
+
+        data = {"name": "a", "rootfs": {"dir": "x"}, "command": ["/a"]}
+        line = f"lxc.seccomp.profile = {SECCOMP_PROFILE}"
+        self.assertIn(line, lxc_config(parse(data, Path("/p"))))
+        off = lxc_config(parse({**data, "seccomp": False}, Path("/p")))
+        self.assertNotIn("lxc.seccomp", off)
+        with self.assertRaises(ManifestError):
+            parse({**data, "seccomp": "yes"}, Path("/p"))
+
     def test_host_dirs_go_into_config_json_only_when_given(self):
         from aember.contract import config_json
         from aember.manifest import parse

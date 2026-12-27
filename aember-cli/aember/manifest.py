@@ -85,6 +85,7 @@ class Manifest:
     notices: list[str] = field(default_factory=list)
     compression: str = "xz"
     console_log: bool = True
+    seccomp: bool = True
 
     @property
     def platform(self) -> str:
@@ -105,7 +106,7 @@ def parse(data: dict, base: Path, arch: str | None = None) -> Manifest:
         "network", "devices", "device_allow", "lxc", "restart_policy",
         "max_restart_attempts", "restart_delay", "stop_timeout", "init",
         "dependencies", "services", "compression", "console_log", "$schema",
-        "description", "host_dirs", "notices",
+        "description", "host_dirs", "notices", "seccomp",
     }  # fmt: skip
     unknown = sorted(set(data) - known)
     if unknown:
@@ -240,6 +241,10 @@ def parse(data: dict, base: Path, arch: str | None = None) -> Manifest:
     if not isinstance(console_log, bool):
         raise ManifestError("'console_log' must be true or false")
     m.console_log = console_log
+    seccomp = data.get("seccomp", True)
+    if not isinstance(seccomp, bool):
+        raise ManifestError("'seccomp' must be true or false")
+    m.seccomp = seccomp
     m.compression = data.get("compression", m.compression)
     if m.compression not in COMPRESSIONS:
         raise ManifestError(f"'compression' must be one of {COMPRESSIONS}")
