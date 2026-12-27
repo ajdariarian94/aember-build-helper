@@ -86,6 +86,8 @@ tests/e2e/aember-qemu.sh         both examples into aember, QEMU boot, checks
 - lxc.container.conf: `lxc.rootfs.path = dir:/var/lib/aember/containers/<name>`
   (containerd mounts the overlay there before LXC starts), cgroup2 keys
   (`lxc.cgroup2.devices.allow`), device binds always `optional`.
+  `lxc.seccomp.profile = /etc/aember/seccomp/default` (`seccomp`, default
+  on): aember's profile on the board; an LXC without seccomp ignores it.
   `lxc.console.logfile` (`console_log`) keeps the app's output; it only
   receives it with an aember whose init wrapper redirects the app to
   `/dev/console` (LXC gives a daemonized init `/dev/null`).

@@ -73,6 +73,7 @@ Paths are relative to the manifest's directory. `run.py check` validates it.
 | `dependencies` | `[]` | containers that must run first |
 | `services` | `[]` | aember services to start after, e.g. `["aember-netd"]` for the network |
 | `console_log` | `true` | keep the app's output in `/var/log/aember-container-<name>.log` |
+| `seccomp` | `true` | aember's default seccomp profile (`/etc/aember/seccomp/default`: no kernel modules, clock, swap, keyring…); `false` leaves it out |
 | `compression` | `xz` | SquashFS compression: `xz`, `zstd`, `gzip` |
 
 ## Signing
