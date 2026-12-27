@@ -99,7 +99,20 @@ aember-cli/run.py all -a aarch64-poky-linux     # SDK, cross build, pack
 aember-cli/run.py install -a aarch64-poky-linux ../aember
 aember-cli/run.py test                          # unit tests
 aember-cli/run.py mutate                        # mutation testing of those tests
+aember-cli/run.py qemu                          # boot it in a released aember (window)
+aember-cli/run.py qemu --check                  # headless: passes once it runs (CI)
 ```
+
+`qemu` needs no aember checkout: it downloads the aember release's image
+for the architecture (`aember-app-<arch>-Release-v<V>.tar.gz`, from v0.15.0
+with `qemu.json`, the QEMU command), copies its rootfs image, puts the
+packed `.aember` into `/var/lib/aember/packages/` and its entry into
+`/etc/aember/containers.json` with `"allow_unsigned": true` (debugfs: no
+root, no mount) and boots it; aember's containerd installs the package at
+its start. `--aember-version` picks another release (default: the
+project's `aember_version`), `--image <dir>` an aember checkout's
+`build/package/<arch>/Release` instead, `--headless` the console here.
+Needs `qemu-system-*` and `debugfs` (e2fsprogs).
 
 ## Tests
 
