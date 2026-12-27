@@ -8,6 +8,7 @@ aember-cli/run.py calls `main` with the repository's `Project`).
     aember test                 the C++ unit tests (host compiler or x64 SDK)
     aember mutate [-n N]        mutation testing of those unit tests
     aember all -a <arch>        sdk + build + pack
+    aember qemu -a <arch> [--check]  boot it in a released aember (QEMU)
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ import logging
 import subprocess
 from pathlib import Path
 
-from aember_project import build, mutate, sdk
+from aember_project import build, mutate, qemu, sdk
 from aember_project.project import Project
 
 log = logging.getLogger("aember")
@@ -56,6 +57,26 @@ def main(project: Project, argv: list[str] | None = None) -> int:
         "-f", "--file", action="append", help="only sources whose path has this"
     )
 
+    p = sub.add_parser("qemu", help="boot the packed container in aember (QEMU)")
+    arch_arg(p)
+    p.add_argument(
+        "--aember-version",
+        default=project.aember_version,
+        help=f"the aember release to boot (default {project.aember_version})",
+    )
+    p.add_argument(
+        "--image",
+        type=Path,
+        help="an aember package dir instead of the release "
+        "(an aember checkout's build/package/<arch>/Release)",
+    )
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--headless", action="store_true", help="console here, no window")
+    mode.add_argument(
+        "--check", action="store_true", help="headless; pass when the container runs"
+    )
+    p.add_argument("--timeout", type=float, default=180, help="seconds for --check")
+
     args = ap.parse_args(argv)
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
@@ -77,6 +98,12 @@ def main(project: Project, argv: list[str] | None = None) -> int:
         elif args.command == "test":
             tests = build.sdk_tests if project.tests == "sdk" else build.host_tests
             tests(project.root, sanitize=args.sanitize)
+        elif args.command == "qemu":
+            mode = "check" if args.check else "headless" if args.headless else "window"
+            if not qemu.run(
+                project, args.arch, args.aember_version, args.image, mode, args.timeout
+            ):
+                return 1
         elif args.command == "mutate":
             mutate.mutate(project, args.max, args.seed, args.timeout, args.file)
     except (FileNotFoundError, ValueError) as e:
