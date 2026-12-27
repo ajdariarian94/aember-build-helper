@@ -47,6 +47,14 @@ def program(root: Path, bdir: Path) -> Path:
     return found[0]
 
 
+def host_path(sysroot: Path, value: str) -> str:
+    """A path inside the container (an absolute path the sysroot has, e.g.
+    QT_PLUGIN_PATH=/usr/lib/plugins) as the sysroot's; anything else as is."""
+    if value.startswith("/") and (sysroot / value.lstrip("/")).exists():
+        return str(sysroot / value.lstrip("/"))
+    return value
+
+
 def command(
     root: Path, binary: Path, args: list[str], vnc: str | None
 ) -> tuple[list[str], dict[str, str]]:
@@ -59,7 +67,7 @@ def command(
     env.pop("LD_LIBRARY_PATH", None)
     app_env = manifest(root).get("env", {})
     if isinstance(app_env, dict):
-        env.update({k: str(v) for k, v in app_env.items()})
+        env.update({k: host_path(sysroot, str(v)) for k, v in app_env.items()})
     if vnc:
         size, _, port = vnc.partition(":")
         env["QT_QPA_PLATFORM"] = f"vnc:size={size}:port={port or 5900}"

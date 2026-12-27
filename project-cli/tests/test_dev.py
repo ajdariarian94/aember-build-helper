@@ -65,6 +65,22 @@ class DevTest(unittest.TestCase):
         _, env = dev.command(self.root, Path("/b/my-app"), [], "1024x600:5901")
         self.assertEqual(env["QT_QPA_PLATFORM"], "vnc:size=1024x600:port=5901")
 
+    def test_container_paths_point_into_the_sysroot(self):
+        sysroot = sdk.sysroot(self.root, dev.DEV_ARCH)
+        (sysroot / "usr/lib/plugins").mkdir(parents=True)
+        (self.root / "aember-container.json").write_text(
+            json.dumps(
+                {
+                    "name": "app",
+                    "command": ["/usr/bin/my-app"],
+                    "env": {"QT_PLUGIN_PATH": "/usr/lib/plugins", "X": "/not/there"},
+                }
+            )
+        )
+        _, env = dev.command(self.root, Path("/b/my-app"), [], None)
+        self.assertEqual(env["QT_PLUGIN_PATH"], str(sysroot / "usr/lib/plugins"))
+        self.assertEqual(env["X"], "/not/there")
+
     def test_cli_passes_the_apps_arguments(self):
         seen = {}
         original = dev.run
