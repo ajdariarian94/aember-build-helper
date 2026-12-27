@@ -113,6 +113,9 @@ with the manifest's `env` and the arguments after `--`. Nothing of aember
 runs: sockets and devices the app expects are its own business (options
 for fake inputs, a test server). `--vnc WxH[:PORT]` sets Qt's vnc platform
 (in every SDK), so a UI can be watched and clicked in any VNC viewer.
+Through the loader, `/proc/self/exe` is the loader: a program that finds
+its files relative to itself should prefer an absolute `argv[0]` (the
+loader passes the program's path there).
 
 `qemu` needs no aember checkout: it downloads the aember release's image
 for the architecture (`aember-app-<arch>-Release-v<V>.tar.gz`, from v0.15.0
