@@ -70,6 +70,8 @@ def lxc_config(m: Manifest) -> str:
         "lxc.pty.max = 1",
         "lxc.log.level = WARN",
         f"lxc.log.file = /tmp/lxc-{m.name}.log",
+        "# No privileges gained through exec (setuid binaries, file caps)",
+        "lxc.no_new_privs = 1",
     ]
     if m.console_log:
         lines += [

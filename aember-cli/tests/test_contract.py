@@ -21,6 +21,16 @@ def conf(**kw) -> dict[str, list[str]]:
 
 
 class LxcConfigTest(unittest.TestCase):
+    def test_no_new_privileges(self):
+        from aember.contract import lxc_config
+        from aember.manifest import parse
+
+        data = {"name": "a", "rootfs": {"dir": "x"}, "command": ["/a"]}
+        conf = lxc_config(parse(data, Path("/p")))
+        self.assertIn("lxc.no_new_privs = 1", conf)
+        # aember's LXC is built without libcap: it can't parse cap names.
+        self.assertNotIn("lxc.cap.drop", conf)
+
     def test_host_dirs_go_into_config_json_only_when_given(self):
         from aember.contract import config_json
         from aember.manifest import parse
