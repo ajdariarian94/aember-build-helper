@@ -232,6 +232,17 @@ def pack(project: Project, arch: str) -> Path:
     return out / project.name
 
 
+def sign(project: Project, arch: str, version: str, release_key: Path | None) -> None:
+    """Release the packed container for a fleet server, next to its package."""
+    package = out_dir(project.root, arch) / project.name / f"{project.name}.aember"
+    if not package.is_file():
+        raise FileNotFoundError(f"{package} not found: run `aember all -a {arch}`")
+    args = ["sign", str(package), "--version", version, "--arch", arch]
+    if release_key is not None:
+        args += ["--release-key", str(release_key.resolve())]
+    run([sys.executable, str(BUILD_HELPER), *args], project.root)
+
+
 def install(project: Project, arch: str, target: Path) -> None:
     """Put the packed container into an aember checkout's overlay."""
     root = project.root

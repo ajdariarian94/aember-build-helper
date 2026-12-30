@@ -38,10 +38,12 @@ Repository: <https://github.com/ajdariarian94/aember-build-helper>
 aember-cli/                      the `aember` CLI (same place and name as in the sibling repos)
   run.py                         launcher (puts aember-cli/ first on sys.path; no install)
   pyproject.toml                 script `aember`; no dependencies
-  aember/cli.py                  argparse: init, check, build, install, verify
+  aember/cli.py                  argparse: init, check, build, install, verify, sign
   aember/manifest.py             aember-container.json → Manifest (validation, defaults)
   aember/contract.py             aember's contract: lxc.container.conf, config.json, containers.json entry
   aember/aember_package.py       the .aember format (write, read, verify; copy of aember's)
+  aember/release.py              `sign`: package + fleet release signature → .aember-release
+                                 (manifest form = aember-fleet's canonical_manifest)
   aember/ed25519.py              Ed25519 signing in pure Python (copy of aember's)
   aember/rootfs.py               rootfs as ONE tar stream → `mksquashfs - out -tar`
   aember/libs.py                 NEEDED + interpreter resolution from a sysroot (readelf)
@@ -50,7 +52,7 @@ aember-cli/                      the `aember` CLI (same place and name as in the
   aember/licensing/              components.json (kept in step with aember's) + licence texts
   tests/test_*.py                unittest (stdlib); squashfs/gcc tests skip without the tools
 project-cli/aember_project/       shared CLI of the C++ container repos (aember-stats, -monitor,
-                                 -auth, fleet's agent): sdk, build, pack, install, test, mutate, all
+                                 -auth, fleet's agent): sdk, build, pack, sign, install, test, mutate, all
   project.py                     Project(name, resources_version, tests, root) from their run.py
   sdk.py / build.py / cli.py     SDK download + paths, cmake in the SDK, tests, pack via aember-cli
   qemu.py                        `qemu`: a released aember image + this container (debugfs), QEMU

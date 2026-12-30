@@ -89,6 +89,21 @@ it builds every target, signs with the calling repository's
 `AEMBER_SIGNING_KEY` secret, checks against `keys/aember-release.pub` and
 publishes `<name>-<arch>.aember` on a `v*` tag.
 
+### Releasing for a fleet
+
+An [aember-fleet](https://github.com/ajdariarian94/aember-fleet) server only
+takes releases signed with the fleet's release key. `sign` adds that signature
+(which container, version and target this is) and writes one file to upload:
+
+```bash
+aember-cli/run.py sign aember-out/hello/hello.aember --version 1.2.0 \
+    --arch x64-poky-linux --release-key release.key     # or $AEMBER_RELEASE_KEY
+# → aember-out/hello/hello-1.2.0-x64-poky-linux.aember-release
+```
+
+The key stays on your machine: the server and the devices only check. The
+package's own signature (`build --key`) is separate, and checked by the board.
+
 ## C++ container repositories
 
 aember-stats, aember-monitor, aember-auth and aember-fleet's agent share one
@@ -98,6 +113,7 @@ names itself (`NAME`, `RESOURCES_VERSION`, `TESTS`):
 ```bash
 aember-cli/run.py all -a aarch64-poky-linux     # SDK, cross build, pack
 aember-cli/run.py install -a aarch64-poky-linux ../aember
+aember-cli/run.py sign -a aarch64-poky-linux --version 1.2.0 --release-key release.key
 aember-cli/run.py test                          # unit tests
 aember-cli/run.py mutate                        # mutation testing of those tests
 aember-cli/run.py qemu                          # boot it in a released aember (window)

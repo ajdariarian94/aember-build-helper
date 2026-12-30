@@ -5,6 +5,7 @@ aember-cli/run.py calls `main` with the repository's `Project`).
     aember build -a <arch>      cross-build and stage the install
     aember pack -a <arch>       pack the staged install as an aember container
     aember install -a <arch> <aember checkout>
+    aember sign -a <arch> --version V --release-key FILE   release it for a fleet
     aember test                 the C++ unit tests (host compiler or x64 SDK)
     aember mutate [-n N]        mutation testing of those unit tests
     aember all -a <arch>        sdk + build + pack
@@ -43,6 +44,12 @@ def main(project: Project, argv: list[str] | None = None) -> int:
     p = sub.add_parser("install", help="install the container into aember")
     arch_arg(p)
     p.add_argument("target", type=Path, help="aember checkout or rootfs overlay")
+    p = sub.add_parser("sign", help="release the packed container for a fleet")
+    arch_arg(p)
+    p.add_argument("--version", required=True)
+    p.add_argument(
+        "--release-key", type=Path, help="default: $AEMBER_RELEASE_KEY (a .key file)"
+    )
     p = sub.add_parser("all", help="sdk + build + pack")
     arch_arg(p)
     p = sub.add_parser("test", help="unit tests")
@@ -116,6 +123,8 @@ def main(project: Project, argv: list[str] | None = None) -> int:
             log.info("Packed %s", build.pack(project, args.arch))
         elif args.command == "install":
             build.install(project, args.arch, args.target)
+        elif args.command == "sign":
+            build.sign(project, args.arch, args.version, args.release_key)
         elif args.command == "all":
             sdk.fetch(project, args.arch)
             build.cross_build(project, args.arch)
