@@ -8,7 +8,7 @@ from pathlib import Path
 DEFAULT_RESOURCES_REPO = "ajdariarian94/aember-resources"
 DEFAULT_AEMBER_REPO = "ajdariarian94/aember"
 # The aember release `aember qemu` boots (qemu.json came with v0.15.0).
-DEFAULT_AEMBER_VERSION = "0.16.0"
+DEFAULT_AEMBER_VERSION = "0.16.1"
 TEST_MODES = ("host", "sdk")
 
 
