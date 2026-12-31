@@ -5,6 +5,7 @@ aember (aember-build-helper): pack your project into an aember-ready LXC contain
     aember check                validate the manifest
     aember build                build the container's .aember into aember-out/<name>/
     aember install <aember>     add it to an aember board's rootfs overlay
+    aember sign <package>       release it for an aember-fleet server
 
 Python 3.10+ standard library only; needs mksquashfs (squashfs-tools 4.6+),
 plus docker for Docker rootfs sources and readelf for "libs".
@@ -20,7 +21,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import __version__, aember_package, contract
+from . import __version__, aember_package, contract, release
 from .install import install, overlay_dir
 from .manifest import EXAMPLE, PLATFORMS, Manifest, ManifestError, load
 from .rootfs import build_squashfs
@@ -118,6 +119,22 @@ def main(argv: list[str] | None = None) -> int:
         "--keys", type=Path, required=True, help="Directory of trusted .pub files"
     )
 
+    p_sign = sub.add_parser(
+        "sign", help="Release a package for an aember-fleet server (one signed file)"
+    )
+    p_sign.add_argument("package", type=Path, help="The .aember (or .aember-os) file")
+    p_sign.add_argument("--version", dest="release_version", required=True)
+    p_sign.add_argument("-a", "--arch", choices=list(PLATFORMS), required=True)
+    p_sign.add_argument(
+        "--release-key",
+        type=Path,
+        default=os.environ.get("AEMBER_RELEASE_KEY") or None,
+        help="The fleet's private release key (default: $AEMBER_RELEASE_KEY)",
+    )
+    p_sign.add_argument(
+        "-o", "--out", type=Path, help="Directory (default: the package's)"
+    )
+
     args = ap.parse_args(argv)
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
@@ -138,6 +155,26 @@ def main(argv: list[str] | None = None) -> int:
                 raise ManifestError(f"no .pub keys in {args.keys}")
             signed_by = aember_package.verify(args.package, keys)
             log.info("%s: signed by %s", args.package, signed_by)
+            return 0
+
+        if args.cmd == "sign":
+            if args.release_key is None:
+                raise ManifestError("--release-key (or $AEMBER_RELEASE_KEY) is missing")
+            if not args.release_key.is_file():
+                raise ManifestError(f"{args.release_key} not found")
+            out = release.sign(
+                args.package,
+                args.release_version,
+                args.arch,
+                aember_package.read_private_key(args.release_key),
+                args.out or args.package.parent,
+            )
+            if not aember_package.read_footer(args.package).signed:
+                log.warning(
+                    "warning: the package itself is unsigned: only boards with "
+                    "allow_unsigned install it (aember build --key)"
+                )
+            log.info("Signed %s: upload it to the fleet server", out)
             return 0
 
         m = load(args.manifest, args.arch)

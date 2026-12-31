@@ -33,6 +33,23 @@ class ProjectTest(unittest.TestCase):
             Project("demo", "1.2.3", tests="qemu")
 
 
+class SignTest(unittest.TestCase):
+    def test_sign_passes_the_package_on(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = project_in(tmp)
+            args = ["sign", "--version", "1.2.0", "--release-key", f"{tmp}/r.key"]
+            self.assertEqual(cli.main(project, args), 1)  # nothing packed yet
+            bundle = build.out_dir(Path(tmp), "x64-poky-linux") / "demo"
+            bundle.mkdir(parents=True)
+            (bundle / "demo.aember").touch()
+            with mock.patch.object(build, "run") as run:
+                self.assertEqual(cli.main(project, args), 0)
+            command = run.call_args.args[0]
+            self.assertEqual(command[2:4], ["sign", str(bundle / "demo.aember")])
+            self.assertIn("1.2.0", command)
+            self.assertEqual(command[-2], "--release-key")
+
+
 class SdkTest(unittest.TestCase):
     def test_every_aember_architecture_has_a_sysroot(self):
         self.assertEqual(len(sdk.ARCHS), 8)
